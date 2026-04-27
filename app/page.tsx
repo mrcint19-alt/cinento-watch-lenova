@@ -1,8 +1,8 @@
 /*
 File: app/page.tsx
-Version: v10.4
-Updated: 2026-04-23 [Europe/Istanbul]
-Status: FINAL INTERNET POLISH + MANUAL LANGUAGE SWITCH / NO STRUCTURE BREAK
+Version: v10.9
+Updated: 2026-04-24 [Europe/Istanbul]
+Status: LOGO CMS CONNECTED TO HEADER + UI PRO CLEANUP + DYNAMIC FOOTER / NO STRUCTURE BREAK
 */
 
 import fs from "fs";
@@ -11,7 +11,6 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import HoverPreviewCard from "@/components/films/HoverPreviewCard";
 import { labels, Lang, normalizeLang } from "@/lib/ui-labels";
-import { homepageCopy } from "@/lib/homepage-copy";
 
 export const dynamic = "force-dynamic";
 
@@ -36,10 +35,90 @@ type Film = {
   updatedAt?: string;
 };
 
+type FooterLink = {
+  label: string;
+  href: string;
+};
+
+type HomeContent = {
+  brand: {
+    siteName: string;
+    logoUrl: string;
+    logoAlt: string;
+  };
+  hero: {
+    title: string;
+    subtitle: string;
+    description: string;
+    primaryButton: string;
+    primaryLink: string;
+    secondaryButton: string;
+    secondaryLink: string;
+    tertiaryButton: string;
+    tertiaryLink: string;
+  };
+  finalCta: {
+    title: string;
+    description: string;
+    primaryButton: string;
+    primaryLink: string;
+    secondaryButton: string;
+    secondaryLink: string;
+  };
+  footer: {
+    brandTitle: string;
+    description: string;
+    links: FooterLink[];
+  };
+};
+
 type Props = {
   searchParams?: Promise<{
     lang?: string;
   }>;
+};
+
+const defaultHomeContent: HomeContent = {
+  brand: {
+    siteName: "CINENTO WATCH",
+    logoUrl: "",
+    logoAlt: "CINENTO WATCH",
+  },
+  hero: {
+    title: "From Idea to International Film Market",
+    subtitle:
+      "A new cinematic platform in progress — built to showcase films, series, short-form stories, and the future of creative presentation.",
+    description:
+      "Discover streaming titles today while CINENTO evolves into a larger ecosystem for viewers, creators, and industry partners.",
+    primaryButton: "Start Watching",
+    primaryLink: "__featured__",
+    secondaryButton: "Browse Films",
+    secondaryLink: "#streaming-now",
+    tertiaryButton: "Explore Platform",
+    tertiaryLink: "#platform-vision",
+  },
+  finalCta: {
+    title: "Ready to Explore CINENTO?",
+    description:
+      "Start watching today and discover the early shape of a platform built for cinematic growth.",
+    primaryButton: "Start Watching",
+    primaryLink: "__featured__",
+    secondaryButton: "Browse Films",
+    secondaryLink: "#streaming-now",
+  },
+  footer: {
+    brandTitle: "CINENTO",
+    description:
+      "CINENTO is building a cinematic ecosystem for films, series, and global storytelling.",
+    links: [
+      { label: "About", href: "#platform-vision" },
+      { label: "Platform Vision", href: "#roadmap" },
+      { label: "Coming Soon", href: "#coming-next" },
+      { label: "For Viewers", href: "#streaming-now" },
+      { label: "For Creators", href: "#platform-vision" },
+      { label: "For Partners", href: "#roadmap" },
+    ],
+  },
 };
 
 function getFilms(): Film[] {
@@ -60,11 +139,58 @@ function getFilms(): Film[] {
   }
 }
 
+function getHomeContent(): HomeContent {
+  const filePath = path.join(process.cwd(), "app", "data", "home-content.json");
+
+  if (!fs.existsSync(filePath)) return defaultHomeContent;
+
+  try {
+    const raw = fs.readFileSync(filePath, "utf-8");
+    const parsed = JSON.parse(raw || "{}");
+
+    return {
+      brand: {
+        ...defaultHomeContent.brand,
+        ...(parsed.brand || {}),
+      },
+      hero: {
+        ...defaultHomeContent.hero,
+        ...(parsed.hero || {}),
+      },
+      finalCta: {
+        ...defaultHomeContent.finalCta,
+        ...(parsed.finalCta || {}),
+      },
+      footer: {
+        ...defaultHomeContent.footer,
+        ...(parsed.footer || {}),
+        links:
+          Array.isArray(parsed.footer?.links) && parsed.footer.links.length > 0
+            ? parsed.footer.links
+            : defaultHomeContent.footer.links,
+      },
+    };
+  } catch (error) {
+    console.error("home-content.json read error:", error);
+    return defaultHomeContent;
+  }
+}
+
 function getHref(film: Film, lang: Lang) {
   return `/films/${film.slug || film.id}?lang=${lang}`;
 }
 
-async function getLangFromRequest(searchParams?: Props["searchParams"]): Promise<Lang> {
+function resolveLink(link: string, featuredHeroFilm: Film | null, lang: Lang) {
+  if (link === "__featured__") {
+    return featuredHeroFilm ? getHref(featuredHeroFilm, lang) : "#streaming-now";
+  }
+
+  return link || "#";
+}
+
+async function getLangFromRequest(
+  searchParams?: Props["searchParams"]
+): Promise<Lang> {
   const params = searchParams ? await searchParams : undefined;
 
   if (params?.lang) {
@@ -85,9 +211,27 @@ function languageHref(lang: Lang) {
   return `/?lang=${lang}`;
 }
 
+function splitFooterLinks(links: FooterLink[]) {
+  return [
+    {
+      title: "Platform",
+      links: links.slice(0, 2),
+    },
+    {
+      title: "Vision",
+      links: links.slice(2, 4),
+    },
+    {
+      title: "Future",
+      links: links.slice(4, 6),
+    },
+  ];
+}
+
 export default async function HomePage({ searchParams }: Props) {
   const lang = await getLangFromRequest(searchParams);
   const films = getFilms();
+  const homeContent = getHomeContent();
 
   const featuredHeroFilm =
     films.find((film) => film.isFeatured === true && isPlayable(film)) ||
@@ -97,58 +241,87 @@ export default async function HomePage({ searchParams }: Props) {
   const featuredFilms = films.filter((film) => film.type === "film").slice(0, 8);
   const seriesFilms = films.filter((film) => film.type === "series").slice(0, 8);
   const shortFilms = films.filter((film) => film.type === "trailer").slice(0, 8);
-  const sportsFilms = films
-    .filter((film) => {
-      const genre = (film.genre || "").toLowerCase();
-      return genre.includes("sport") || genre.includes("sports");
-    })
-    .slice(0, 8);
+
+  const heroPrimaryLink = resolveLink(
+    homeContent.hero.primaryLink,
+    featuredHeroFilm,
+    lang
+  );
+
+  const finalPrimaryLink = resolveLink(
+    homeContent.finalCta.primaryLink,
+    featuredHeroFilm,
+    lang
+  );
+
+  const footerGroups = splitFooterLinks(homeContent.footer.links);
 
   return (
     <main className="min-h-screen bg-black text-white">
-      {/* HEADER */}
-      <header className="fixed top-0 left-0 w-full z-50 border-b border-white/5 bg-black/65 backdrop-blur-lg">
-        <div className="max-w-7xl mx-auto px-6 md:px-12 py-5 flex items-center justify-between gap-4">
+      <header className="fixed left-0 top-0 z-50 w-full border-b border-white/5 bg-black/75 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-5 px-6 py-4 md:px-12">
           <Link
-            href={languageHref(lang)}
-            className="text-white text-xl md:text-2xl font-bold tracking-[0.08em] hover:text-yellow-400 transition"
-          >
-            CINENTO WATCH
-          </Link>
+                      href={languageHref(lang)}
+                      className="group flex shrink-0 items-center gap-3 rounded-2xl px-2 py-1 transition hover:bg-white/5"
+                   >
+                     {homeContent.brand.logoUrl ? (
+                      <img
+                       src={homeContent.brand.logoUrl}
+                       alt={homeContent.brand.logoAlt || homeContent.brand.siteName}
+                       className="h-10 w-auto object-contain drop-shadow-[0_0_18px_rgba(234,179,8,0.25)] transition duration-300 group-hover:scale-105 md:h-12 lg:h-14"
+                   />
+                ) : (
+                  <span className="text-lg font-bold tracking-[0.08em] text-white transition group-hover:text-yellow-400 md:text-2xl">
+                   {homeContent.brand.siteName || "CINENTO WATCH"}
+                 </span>
+             )} 
+         </Link>
+          
+          <nav className="hidden items-center md:flex">
+            <ul className="flex items-center gap-2">
+              <li>
+                <a
+                  href="#streaming-now"
+                  className="rounded-xl border border-zinc-700 bg-white/5 px-5 py-2 text-sm text-zinc-200 transition hover:border-yellow-500 hover:bg-white/10 hover:text-white"
+                >
+                  {labels.streaming[lang]}
+                </a>
+              </li>
 
-          <nav className="hidden md:flex items-center gap-3">
-            <a
-              href="#streaming-now"
-              className="px-5 py-2 rounded-xl border border-zinc-700 bg-white/5 text-zinc-200 hover:border-yellow-500 hover:text-white hover:bg-white/10 transition"
-            >
-              {labels.streaming[lang]}
-            </a>
-            <a
-              href="#platform-vision"
-              className="px-5 py-2 rounded-xl border border-zinc-700 bg-white/5 text-zinc-200 hover:border-yellow-500 hover:text-white hover:bg-white/10 transition"
-            >
-              {labels.vision[lang]}
-            </a>
-            <a
-              href="#coming-next"
-              className="px-5 py-2 rounded-xl border border-zinc-700 bg-white/5 text-zinc-200 hover:border-yellow-500 hover:text-white hover:bg-white/10 transition"
-            >
-              {labels.comingNext[lang]}
-            </a>
-            <a
-              href="#roadmap"
-              className="px-5 py-2 rounded-xl border border-zinc-700 bg-white/5 text-zinc-200 hover:border-yellow-500 hover:text-white hover:bg-white/10 transition"
-            >
-              {labels.roadmap[lang]}
-            </a>
+              <li>
+                <a
+                  href="#platform-vision"
+                  className="rounded-xl border border-zinc-700 bg-white/5 px-5 py-2 text-sm text-zinc-200 transition hover:border-yellow-500 hover:bg-white/10 hover:text-white"
+                >
+                  {labels.vision[lang]}
+                </a>
+              </li>
+
+              <li>
+                <a
+                  href="#coming-next"
+                  className="rounded-xl border border-zinc-700 bg-white/5 px-5 py-2 text-sm text-zinc-200 transition hover:border-yellow-500 hover:bg-white/10 hover:text-white"
+                >
+                  {labels.comingNext[lang]}
+                </a>
+              </li>
+
+              <li>
+                <a
+                  href="#roadmap"
+                  className="rounded-xl border border-zinc-700 bg-white/5 px-5 py-2 text-sm text-zinc-200 transition hover:border-yellow-500 hover:bg-white/10 hover:text-white"
+                >
+                  {labels.roadmap[lang]}
+                </a>
+              </li>
+            </ul>
           </nav>
 
-          <div className="hidden md:flex items-center gap-3">
-            {/* Language Switch */}
-            <div className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-black/50 px-2 py-2">
+          <div className="hidden items-center gap-3 md:flex">
+            <div className="flex items-center gap-1 rounded-xl border border-zinc-800 bg-black/50 px-2 py-2">
               <Link
                 href={languageHref("en")}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
                   lang === "en"
                     ? "bg-yellow-500 text-black"
                     : "text-zinc-300 hover:bg-white/10 hover:text-white"
@@ -159,7 +332,7 @@ export default async function HomePage({ searchParams }: Props) {
 
               <Link
                 href={languageHref("tr")}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
                   lang === "tr"
                     ? "bg-yellow-500 text-black"
                     : "text-zinc-300 hover:bg-white/10 hover:text-white"
@@ -170,7 +343,7 @@ export default async function HomePage({ searchParams }: Props) {
 
               <Link
                 href={languageHref("fa")}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
                   lang === "fa"
                     ? "bg-yellow-500 text-black"
                     : "text-zinc-300 hover:bg-white/10 hover:text-white"
@@ -181,206 +354,214 @@ export default async function HomePage({ searchParams }: Props) {
             </div>
 
             <Link
-              href={featuredHeroFilm ? getHref(featuredHeroFilm, lang) : "#"}
-              className="px-5 py-2 rounded-xl bg-yellow-500 text-black font-semibold hover:bg-yellow-400 transition"
+              href={heroPrimaryLink}
+              className="rounded-xl bg-yellow-500 px-5 py-2 text-sm font-semibold text-black transition hover:bg-yellow-400"
             >
-              {labels.startWatching[lang]}
+              {homeContent.hero.primaryButton}
+            </Link>
+
+            <Link
+              href="/admin"
+              className="rounded-xl border border-yellow-500 px-5 py-2 text-sm font-semibold text-yellow-400 transition hover:bg-yellow-500 hover:text-black"
+            >
+              Admin Panel
             </Link>
           </div>
         </div>
       </header>
 
-      {/* HERO */}
-      <section className="relative min-h-[80vh] md:min-h-[84vh] w-full overflow-hidden">
+      <section className="relative min-h-[80vh] w-full overflow-hidden md:min-h-[84vh]">
         {featuredHeroFilm ? (
           <>
             <div className="absolute inset-0">
               <img
                 src={featuredHeroFilm.poster}
                 alt={featuredHeroFilm.title}
-                className="w-full h-full object-cover brightness-[0.74]"
+                className="h-full w-full object-cover brightness-[0.74]"
               />
             </div>
 
             <div className="absolute inset-0 bg-gradient-to-r from-black via-black/62 to-black/18" />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/12 to-black/18" />
 
-            <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-12 pt-32 md:pt-36 pb-16 md:pb-20 min-h-[80vh] md:min-h-[84vh] flex items-end">
+            <div className="relative z-10 mx-auto flex min-h-[80vh] max-w-7xl items-end px-7 pb-16 pt-36 md:min-h-[84vh] md:px-16 md:pb-20 md:pt-40">
               <div className="max-w-3xl">
-                <p className="text-xs md:text-sm uppercase tracking-[0.35em] text-yellow-500 mb-4">
+                <p className="mb-4 text-xs uppercase tracking-[0.35em] text-yellow-500 md:text-sm">
                   CINENTO WATCH
                 </p>
 
-                <h1 className="text-4xl md:text-7xl font-bold leading-[1.02] mb-5 max-w-3xl">
-                  From Idea to International Film Market
+                <h1 className="mb-5 max-w-3xl text-5xl font-bold leading-[1.02] md:text-7xl">
+                  {homeContent.hero.title}
                 </h1>
 
-                <p className="text-zinc-100 text-lg md:text-2xl leading-8 md:leading-10 max-w-2xl mb-4 font-medium">
-                  A new cinematic platform in progress — built to showcase films,
-                  series, short-form stories, and the future of creative presentation.
+                <p className="mb-4 max-w-2xl text-lg font-medium leading-8 text-zinc-100 md:text-2xl md:leading-10">
+                  {homeContent.hero.subtitle}
                 </p>
 
-                <p className="text-zinc-300 text-sm md:text-lg leading-7 md:leading-8 max-w-2xl mb-7">
-                  Discover streaming titles today while CINENTO evolves into a larger
-                  ecosystem for viewers, creators, and industry partners.
+                <p className="mb-7 max-w-2xl text-sm leading-7 text-zinc-300 md:text-lg md:leading-8">
+                  {homeContent.hero.description}
                 </p>
 
-                <div className="flex flex-wrap gap-3 text-sm text-zinc-300 mb-8">
-                  <span className="px-3 py-1 rounded-full bg-zinc-900/85 border border-zinc-800">
+                <div className="mb-8 flex flex-wrap gap-3 text-sm text-zinc-300">
+                  <span className="rounded-full border border-zinc-800 bg-zinc-900/85 px-3 py-1">
                     {featuredHeroFilm.title}
                   </span>
-                  {featuredHeroFilm.year ? (
-                    <span className="px-3 py-1 rounded-full bg-zinc-900/85 border border-zinc-800">
+
+                  {featuredHeroFilm.year && (
+                    <span className="rounded-full border border-zinc-800 bg-zinc-900/85 px-3 py-1">
                       {featuredHeroFilm.year}
                     </span>
-                  ) : null}
-                  {featuredHeroFilm.genre ? (
-                    <span className="px-3 py-1 rounded-full bg-zinc-900/85 border border-zinc-800">
+                  )}
+
+                  {featuredHeroFilm.genre && (
+                    <span className="rounded-full border border-zinc-800 bg-zinc-900/85 px-3 py-1">
                       {featuredHeroFilm.genre}
                     </span>
-                  ) : null}
-                  {featuredHeroFilm.type ? (
-                    <span className="px-3 py-1 rounded-full border border-yellow-500/40 bg-yellow-500/10 text-yellow-400 capitalize">
+                  )}
+
+                  {featuredHeroFilm.type && (
+                    <span className="rounded-full border border-yellow-500/40 bg-yellow-500/10 px-3 py-1 capitalize text-yellow-400">
                       {featuredHeroFilm.type}
                     </span>
-                  ) : null}
+                  )}
                 </div>
 
                 <div className="flex flex-wrap gap-4">
                   <Link
-                    href={getHref(featuredHeroFilm, lang)}
-                    className="bg-yellow-500 text-black px-8 py-3 rounded-xl font-semibold hover:bg-yellow-400 transition"
+                    href={heroPrimaryLink}
+                    className="rounded-xl bg-yellow-500 px-8 py-3 font-semibold text-black transition hover:bg-yellow-400"
                   >
-                    ▶ {labels.startWatching[lang]}
+                    ▶ {homeContent.hero.primaryButton}
                   </Link>
 
                   <a
-                    href="#streaming-now"
-                    className="border border-zinc-600 bg-black/35 backdrop-blur px-8 py-3 rounded-xl text-zinc-100 hover:bg-zinc-800 transition"
+                    href={homeContent.hero.secondaryLink}
+                    className="rounded-xl border border-zinc-600 bg-black/35 px-8 py-3 text-zinc-100 backdrop-blur transition hover:bg-zinc-800"
                   >
-                    🎬 {labels.browseFilms[lang]}
+                    🎬 {homeContent.hero.secondaryButton}
                   </a>
 
                   <a
-                    href="#platform-vision"
-                    className="border border-zinc-600 bg-black/35 backdrop-blur px-8 py-3 rounded-xl text-zinc-100 hover:bg-zinc-800 transition"
+                    href={homeContent.hero.tertiaryLink}
+                    className="rounded-xl border border-zinc-600 bg-black/35 px-8 py-3 text-zinc-100 backdrop-blur transition hover:bg-zinc-800"
                   >
-                    🚀 {labels.explorePlatform[lang]}
+                    🚀 {homeContent.hero.tertiaryButton}
                   </a>
                 </div>
               </div>
             </div>
           </>
         ) : (
-          <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-12 pt-32 md:pt-36 pb-20 min-h-[80vh] md:min-h-[84vh] flex items-center justify-center text-center">
+          <div className="relative z-10 mx-auto flex min-h-[80vh] max-w-7xl items-center justify-center px-6 pb-20 pt-32 text-center md:min-h-[84vh] md:px-12 md:pt-36">
             <div className="max-w-2xl">
-              <h1 className="text-5xl md:text-6xl font-bold tracking-wide mb-6">
+              <h1 className="mb-6 text-5xl font-bold tracking-wide md:text-6xl">
                 CINENTO WATCH
               </h1>
 
-              <p className="text-zinc-300 text-lg mb-8">
-                From Idea to International Film Market — A New Cinematic Platform in
-                Progress.
+              <p className="mb-8 text-lg text-zinc-300">
+                {homeContent.hero.title}
               </p>
 
-              <button
-                disabled
-                className="bg-zinc-700 text-zinc-300 px-8 py-3 rounded-xl font-semibold cursor-not-allowed"
+              <a
+                href={homeContent.hero.secondaryLink}
+                className="inline-flex rounded-xl bg-yellow-500 px-8 py-3 font-semibold text-black transition hover:bg-yellow-400"
               >
-                No Titles Yet
-              </button>
+                {homeContent.hero.secondaryButton}
+              </a>
             </div>
           </div>
         )}
       </section>
 
-      {/* WHAT IS CINENTO */}
       <section
         id="platform-vision"
-        className="px-6 md:px-12 py-20 md:py-24 border-t border-zinc-900"
+        className="border-t border-zinc-900 px-7 py-20 md:px-16 md:py-24"
       >
-        <div className="max-w-7xl mx-auto grid lg:grid-cols-[1.1fr_0.9fr] gap-12 items-start">
+        <div className="mx-auto grid max-w-7xl items-start gap-12 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-yellow-500 mb-4">
+            <p className="mb-4 text-xs uppercase tracking-[0.3em] text-yellow-500">
               What is CINENTO?
             </p>
 
-            <h2 className="text-3xl md:text-5xl font-bold leading-tight mb-6">
+            <h2 className="mb-6 text-3xl font-bold leading-tight md:text-5xl">
               More than a streaming page.
             </h2>
 
-            <p className="text-zinc-200 text-base md:text-lg leading-8 mb-5">
+            <p className="mb-5 text-base leading-8 text-zinc-200 md:text-lg">
               CINENTO is an evolving cinematic ecosystem designed to connect
               storytelling, creators, audiences, and international markets.
             </p>
 
-            <p className="text-zinc-400 text-base md:text-lg leading-8">
+            <p className="text-base leading-8 text-zinc-400 md:text-lg">
               From curated viewing experiences to future creative tools, CINENTO is
               building a new way to discover, present, and scale cinematic projects.
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-5">
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-6">
-              <p className="text-yellow-500 text-sm mb-3">Streaming</p>
-              <h3 className="text-xl font-semibold mb-3">Curated Cinema</h3>
-              <p className="text-zinc-400 leading-7 text-sm">
-                A refined presentation for films, series, and short-form content.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-6">
-              <p className="text-yellow-500 text-sm mb-3">Platform</p>
-              <h3 className="text-xl font-semibold mb-3">Scalable Vision</h3>
-              <p className="text-zinc-400 leading-7 text-sm">
-                Built with future expansion in mind — content, tools, and partners.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-6">
-              <p className="text-yellow-500 text-sm mb-3">Creators</p>
-              <h3 className="text-xl font-semibold mb-3">Project Visibility</h3>
-              <p className="text-zinc-400 leading-7 text-sm">
-                A cinematic environment for presenting stories with stronger impact.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-6">
-              <p className="text-yellow-500 text-sm mb-3">Markets</p>
-              <h3 className="text-xl font-semibold mb-3">International Direction</h3>
-              <p className="text-zinc-400 leading-7 text-sm">
-                Designed with global reach, presentation value, and platform growth.
-              </p>
-            </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {[
+              [
+                "Streaming",
+                "Curated Cinema",
+                "A refined presentation for films, series, and short-form content.",
+              ],
+              [
+                "Platform",
+                "Scalable Vision",
+                "Built with future expansion in mind — content, tools, and partners.",
+              ],
+              [
+                "Creators",
+                "Project Visibility",
+                "A cinematic environment for presenting stories with stronger impact.",
+              ],
+              [
+                "Markets",
+                "International Direction",
+                "Designed with global reach, presentation value, and platform growth.",
+              ],
+            ].map(([tag, title, text]) => (
+              <div
+                key={title}
+                className="rounded-2xl border border-zinc-800 bg-zinc-950/80 p-6 backdrop-blur transition hover:border-yellow-500/50"
+              >
+                <p className="mb-3 text-sm text-yellow-500">{tag}</p>
+                <h3 className="mb-3 text-xl font-semibold">{title}</h3>
+                <p className="text-sm leading-7 text-zinc-400">{text}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* NOW STREAMING */}
       <section
         id="streaming-now"
-        className="px-6 md:px-12 py-20 md:py-24 border-t border-zinc-900"
+        className="border-t border-zinc-900 px-7 py-20 md:px-16 md:py-24"
       >
-        <div className="max-w-7xl mx-auto">
-          <div className="flex items-end justify-between mb-10 gap-4 flex-wrap">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs uppercase tracking-[0.3em] text-yellow-500 mb-3">
+              <p className="mb-3 text-xs uppercase tracking-[0.3em] text-yellow-500">
                 Now Streaming
               </p>
-              <h2 className="text-3xl md:text-4xl font-bold mb-3">
+
+              <h2 className="mb-3 text-3xl font-bold md:text-4xl">
                 Curated titles available today
               </h2>
-              <p className="text-zinc-400 max-w-2xl leading-7">
+
+              <p className="max-w-2xl leading-7 text-zinc-400">
                 Selected content currently live on CINENTO WATCH, presented as the
                 first layer of a larger platform experience.
               </p>
             </div>
 
-            <span className="text-sm text-zinc-500">{featuredFilms.length} titles</span>
+            <span className="text-sm text-zinc-500">
+              {featuredFilms.length} titles
+            </span>
           </div>
 
           {featuredFilms.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
               {featuredFilms.map((film) => (
                 <HoverPreviewCard
                   key={film.id}
@@ -396,305 +577,201 @@ export default async function HomePage({ searchParams }: Props) {
         </div>
       </section>
 
-      {/* COMING NEXT */}
       <section
         id="coming-next"
-        className="px-6 md:px-12 py-20 md:py-24 border-t border-zinc-900"
+        className="border-t border-zinc-900 px-7 py-20 md:px-16 md:py-24"
       >
-        <div className="max-w-7xl mx-auto">
+        <div className="mx-auto max-w-7xl">
           <div className="mb-10">
-            <p className="text-xs uppercase tracking-[0.3em] text-yellow-500 mb-3">
+            <p className="mb-3 text-xs uppercase tracking-[0.3em] text-yellow-500">
               What’s Coming Next
             </p>
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">
+
+            <h2 className="mb-4 text-3xl font-bold md:text-4xl">
               CINENTO is growing into a larger platform
             </h2>
-            <p className="text-zinc-400 max-w-3xl leading-8">
+
+            <p className="max-w-3xl leading-8 text-zinc-400">
               The current experience is only the beginning. CINENTO is being shaped
               to become a richer cinematic environment with stronger discovery,
               presentation, and creative tools.
             </p>
           </div>
-
-          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-6">
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-6">
-              <h3 className="text-xl font-semibold mb-3">Expanded Film Library</h3>
-              <p className="text-zinc-400 leading-7 text-sm">
-                A growing collection of films, series, and short-form cinematic content.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-6">
-              <h3 className="text-xl font-semibold mb-3">Smart Discovery</h3>
-              <p className="text-zinc-400 leading-7 text-sm">
-                Better browsing, category depth, and richer content discovery experience.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-6">
-              <h3 className="text-xl font-semibold mb-3">Cinematic Watch Experience</h3>
-              <p className="text-zinc-400 leading-7 text-sm">
-                Higher-quality streaming presentation with immersive user experience.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-6">
-              <h3 className="text-xl font-semibold mb-3">Creator & Industry Tools</h3>
-              <p className="text-zinc-400 leading-7 text-sm">
-                Future tools for creators, project presentation, and platform-scale growth.
-              </p>
-            </div>
-          </div>
         </div>
       </section>
 
-      {/* FOR WHO */}
-      <section className="px-6 md:px-12 py-20 md:py-24 border-t border-zinc-900">
-        <div className="max-w-7xl mx-auto">
-          <div className="mb-10">
-            <p className="text-xs uppercase tracking-[0.3em] text-yellow-500 mb-3">
-              Built for the Film Ecosystem
-            </p>
-            <h2 className="text-3xl md:text-4xl font-bold">
-              One platform, multiple futures
-            </h2>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-7">
-              <h3 className="text-2xl font-semibold mb-4">For Viewers</h3>
-              <p className="text-zinc-400 leading-8">
-                Discover distinctive films, series, and short cinematic experiences
-                from emerging and international creators.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-7">
-              <h3 className="text-2xl font-semibold mb-4">For Creators</h3>
-              <p className="text-zinc-400 leading-8">
-                Present projects in a cinematic digital environment designed for
-                stronger visibility and future growth.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-7">
-              <h3 className="text-2xl font-semibold mb-4">For Partners</h3>
-              <p className="text-zinc-400 leading-8">
-                Join an evolving platform designed to scale across content, audiences,
-                and creative opportunity.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CATEGORY RAILS */}
-      <section className="px-6 md:px-12 py-20 md:py-24 border-t border-zinc-900">
-        <div className="max-w-7xl mx-auto space-y-16">
-          <div id="series">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-semibold">Series</h2>
-              <span className="text-sm text-zinc-500">{seriesFilms.length} titles</span>
-            </div>
-
-            {seriesFilms.length > 0 ? (
-              <div className="flex gap-4 overflow-x-auto pb-4">
-                {seriesFilms.map((film) => (
-                  <HoverPreviewCard
-                    key={film.id}
-                    film={film}
-                    href={getHref(film, lang)}
-                    variant="rail"
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="text-zinc-500">
-                Curated episodic storytelling coming soon.
-              </div>
-            )}
-          </div>
-
-          <div id="short-films">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-semibold">Short Films</h2>
-              <span className="text-sm text-zinc-500">{shortFilms.length} titles</span>
-            </div>
-
-            {shortFilms.length > 0 ? (
-              <div className="flex gap-4 overflow-x-auto pb-4">
-                {shortFilms.map((film) => (
-                  <HoverPreviewCard
-                    key={film.id}
-                    film={film}
-                    href={getHref(film, lang)}
-                    variant="rail"
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="text-zinc-500">
-                A sharper short-form selection is in development.
-              </div>
-            )}
-          </div>
-
-          <div id="sports">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-semibold">Sports</h2>
-              <span className="text-sm text-zinc-500">{sportsFilms.length} titles</span>
-            </div>
-
-            {sportsFilms.length > 0 ? (
-              <div className="flex gap-4 overflow-x-auto pb-4">
-                {sportsFilms.map((film) => (
-                  <HoverPreviewCard
-                    key={film.id}
-                    film={film}
-                    href={getHref(film, lang)}
-                    variant="rail"
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="text-zinc-500">
-                Sports and event-based viewing will expand in future phases.
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* ROADMAP */}
       <section
         id="roadmap"
-        className="px-6 md:px-12 py-20 md:py-24 border-t border-zinc-900"
+        className="border-t border-zinc-900 px-7 py-20 md:px-16 md:py-24"
       >
-        <div className="max-w-7xl mx-auto">
+        <div className="mx-auto max-w-7xl">
           <div className="mb-10">
-            <p className="text-xs uppercase tracking-[0.3em] text-yellow-500 mb-3">
+            <p className="mb-3 text-xs uppercase tracking-[0.3em] text-yellow-500">
               Platform Roadmap
             </p>
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">
+
+            <h2 className="mb-4 text-3xl font-bold md:text-4xl">
               Built for long-term growth
             </h2>
-            <p className="text-zinc-400 max-w-3xl leading-8">
+
+            <p className="max-w-3xl leading-8 text-zinc-400">
               CINENTO is not positioned as a one-page experiment. The roadmap is
               designed to grow from streaming presentation into a broader platform
               experience.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-6">
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-6">
-              <p className="text-yellow-500 text-sm mb-3">Phase 1</p>
-              <h3 className="text-xl font-semibold mb-3">Launch</h3>
-              <p className="text-zinc-400 leading-7 text-sm">
-                Cinematic streaming experience with curated content.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-6">
-              <p className="text-yellow-500 text-sm mb-3">Phase 2</p>
-              <h3 className="text-xl font-semibold mb-3">Expansion</h3>
-              <p className="text-zinc-400 leading-7 text-sm">
-                Category growth, better navigation, and richer content depth.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-6">
-              <p className="text-yellow-500 text-sm mb-3">Phase 3</p>
-              <h3 className="text-xl font-semibold mb-3">Creator Access</h3>
-              <p className="text-zinc-400 leading-7 text-sm">
-                Submission system and stronger creator-side management tools.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 backdrop-blur p-6">
-              <p className="text-yellow-500 text-sm mb-3">Phase 4</p>
-              <h3 className="text-xl font-semibold mb-3">Evolution</h3>
-              <p className="text-zinc-400 leading-7 text-sm">
-                Advanced discovery, platform-scale growth, and broader reach.
-              </p>
-            </div>
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+            {[
+              [
+                "Phase 1",
+                "Launch",
+                "Cinematic streaming experience with curated content.",
+              ],
+              [
+                "Phase 2",
+                "Expansion",
+                "Category growth, better navigation, and richer content depth.",
+              ],
+              [
+                "Phase 3",
+                "Creator Access",
+                "Submission system and stronger creator-side management tools.",
+              ],
+              [
+                "Phase 4",
+                "Evolution",
+                "Advanced discovery, platform-scale growth, and broader reach.",
+              ],
+            ].map(([phase, title, text]) => (
+              <div
+                key={title}
+                className="rounded-2xl border border-zinc-800 bg-zinc-950/80 p-6 backdrop-blur transition hover:border-yellow-500/50"
+              >
+                <p className="mb-3 text-sm text-yellow-500">{phase}</p>
+                <h3 className="mb-3 text-xl font-semibold">{title}</h3>
+                <p className="text-sm leading-7 text-zinc-400">{text}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* FINAL CTA */}
-      <section className="px-6 md:px-12 py-20 md:py-24 border-t border-zinc-900 text-center">
-        <div className="max-w-3xl mx-auto">
-          <h2 className="text-3xl md:text-5xl font-bold mb-5">
-            Ready to Explore CINENTO?
+      {seriesFilms.length > 0 || shortFilms.length > 0 ? (
+        <section className="border-t border-zinc-900 px-7 py-20 md:px-16 md:py-24">
+          <div className="mx-auto max-w-7xl space-y-16">
+            {seriesFilms.length > 0 ? (
+              <div id="series">
+                <div className="mb-6 flex items-center justify-between">
+                  <h2 className="text-2xl font-semibold">Series</h2>
+                  <span className="text-sm text-zinc-500">
+                    {seriesFilms.length} titles
+                  </span>
+                </div>
+
+                <div className="flex gap-4 overflow-x-auto pb-4">
+                  {seriesFilms.map((film) => (
+                    <HoverPreviewCard
+                      key={film.id}
+                      film={film}
+                      href={getHref(film, lang)}
+                      variant="rail"
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {shortFilms.length > 0 ? (
+              <div id="short-films">
+                <div className="mb-6 flex items-center justify-between">
+                  <h2 className="text-2xl font-semibold">Short Films</h2>
+                  <span className="text-sm text-zinc-500">
+                    {shortFilms.length} titles
+                  </span>
+                </div>
+
+                <div className="flex gap-4 overflow-x-auto pb-4">
+                  {shortFilms.map((film) => (
+                    <HoverPreviewCard
+                      key={film.id}
+                      film={film}
+                      href={getHref(film, lang)}
+                      variant="rail"
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      <section className="border-t border-zinc-900 px-7 py-20 text-center md:px-16 md:py-24">
+        <div className="mx-auto max-w-3xl">
+          <h2 className="mb-5 text-3xl font-bold md:text-5xl">
+            {homeContent.finalCta.title}
           </h2>
 
-          <p className="text-zinc-400 text-base md:text-lg leading-8 mb-8">
-            Start watching today and discover the early shape of a platform built
-            for cinematic growth.
+          <p className="mb-8 text-base leading-8 text-zinc-400 md:text-lg">
+            {homeContent.finalCta.description}
           </p>
 
-          <div className="flex justify-center gap-4 flex-wrap">
-            {featuredHeroFilm ? (
-              <Link
-                href={getHref(featuredHeroFilm, lang)}
-                className="bg-yellow-500 text-black px-8 py-3 rounded-xl font-semibold hover:bg-yellow-400 transition"
-              >
-                ▶ {labels.startWatching[lang]}
-              </Link>
-            ) : (
-              <button
-                disabled
-                className="bg-zinc-700 text-zinc-300 px-8 py-3 rounded-xl font-semibold cursor-not-allowed"
-              >
-                ▶ {labels.startWatching[lang]}
-              </button>
-            )}
+          <div className="flex flex-wrap justify-center gap-4">
+            <Link
+              href={finalPrimaryLink}
+              className="rounded-xl bg-yellow-500 px-8 py-3 font-semibold text-black transition hover:bg-yellow-400"
+            >
+              ▶ {homeContent.finalCta.primaryButton}
+            </Link>
 
             <a
-              href="#streaming-now"
-              className="border border-zinc-600 bg-black/35 backdrop-blur px-8 py-3 rounded-xl text-zinc-100 hover:bg-zinc-800 transition"
+              href={homeContent.finalCta.secondaryLink}
+              className="rounded-xl border border-zinc-600 bg-black/35 px-8 py-3 text-zinc-100 backdrop-blur transition hover:bg-zinc-800"
             >
-              🎬 {labels.browseFilms[lang]}
+              🎬 {homeContent.finalCta.secondaryButton}
             </a>
           </div>
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="w-full border-t border-zinc-800 py-10">
-        <div className="max-w-7xl mx-auto px-6 md:px-12 grid md:grid-cols-2 gap-8 items-start">
+      <footer className="w-full border-t border-zinc-800 px-7 py-12 md:px-16">
+        <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-[1.2fr_2fr]">
           <div>
-            <h3 className="text-xl font-bold mb-3">CINENTO</h3>
-            <p className="text-zinc-500 leading-7 max-w-md">
-              CINENTO is building a cinematic platform for viewers, creators, and
-              future partners — designed to grow from curated watching into a broader
-              ecosystem.
+            <h3 className="mb-3 text-xl font-bold">
+              {homeContent.footer.brandTitle}
+            </h3>
+
+            <p className="max-w-md leading-7 text-zinc-500">
+              {homeContent.footer.description}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-            <a href="#platform-vision" className="text-zinc-400 hover:text-white transition">
-              About
-            </a>
-            <a href="#roadmap" className="text-zinc-400 hover:text-white transition">
-              Platform Vision
-            </a>
-            <a href="#coming-next" className="text-zinc-400 hover:text-white transition">
-              Coming Soon
-            </a>
-            <a href="#streaming-now" className="text-zinc-400 hover:text-white transition">
-              For Viewers
-            </a>
-            <a href="#platform-vision" className="text-zinc-400 hover:text-white transition">
-              For Creators
-            </a>
-            <a href="#roadmap" className="text-zinc-400 hover:text-white transition">
-              For Partners
-            </a>
+          <div className="grid gap-8 sm:grid-cols-3">
+            {footerGroups.map((group) => (
+              <div key={group.title}>
+                <h4 className="mb-3 text-sm font-semibold text-white">
+                  {group.title}
+                </h4>
+
+                <ul className="space-y-2 text-sm">
+                  {group.links.map((link, index) => (
+                    <li key={`${group.title}-${link.label}-${index}`}>
+                      <a
+                        href={link.href}
+                        className="text-zinc-400 transition hover:text-white"
+                      >
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-6 md:px-12 mt-8 pt-6 border-t border-zinc-900 text-zinc-500 text-sm text-center md:text-left">
+        <div className="mx-auto mt-8 max-w-7xl border-t border-zinc-900 pt-6 text-center text-sm text-zinc-500 md:text-left">
           © 2026 CINENTO. All rights reserved.
         </div>
       </footer>

@@ -1,8 +1,8 @@
 /*
 File: app/films/[slug]/page.tsx
-Version: v8.0
-Updated: 2026-04-23 [Europe/Istanbul]
-Status: WATCH PAGE MULTI-LANGUAGE / SAFE / NO STRUCTURE BREAK
+Version: v8.1
+Updated: 2026-04-24 [Europe/Istanbul]
+Status: WATCH PAGE SAFE UPDATE / LANG PRESERVED / NO STRUCTURE BREAK
 */
 
 import fs from "fs";
@@ -42,121 +42,33 @@ type Props = {
 };
 
 const watchLabels = {
-  backToHome: {
-    en: "Back to Home",
-    tr: "Ana Sayfaya Dön",
-    fa: "بازگشت به صفحه اصلی",
-  },
-  nowWatching: {
-    en: "Now Watching",
-    tr: "Şimdi İzleniyor",
-    fa: "در حال تماشا",
-  },
-  cinematicPlayer: {
-    en: "Cinematic Player",
-    tr: "Sinematik Oynatıcı",
-    fa: "پخش‌کننده سینمایی",
-  },
-  cloudflareStream: {
-    en: "Cloudflare Stream",
-    tr: "Cloudflare Yayını",
-    fa: "استریم Cloudflare",
-  },
-  directVideo: {
-    en: "Direct Video",
-    tr: "Doğrudan Video",
-    fa: "ویدیوی مستقیم",
-  },
-  unavailable: {
-    en: "Unavailable",
-    tr: "Kullanılamıyor",
-    fa: "غیرقابل پخش",
-  },
-  watchNow: {
-    en: "Watch Now",
-    tr: "Şimdi İzle",
-    fa: "همین حالا تماشا کن",
-  },
-  browseMore: {
-    en: "Browse More",
-    tr: "Daha Fazla Keşfet",
-    fa: "محتوای بیشتر",
-  },
+  backToHome: { en: "Back to Home", tr: "Ana Sayfaya Dön", fa: "بازگشت به صفحه اصلی" },
+  nowWatching: { en: "Now Watching", tr: "Şimdi İzleniyor", fa: "در حال تماشا" },
+  cinematicPlayer: { en: "Cinematic Player", tr: "Sinematik Oynatıcı", fa: "پخش‌کننده سینمایی" },
+  cloudflareStream: { en: "Cloudflare Stream", tr: "Cloudflare Yayını", fa: "استریم Cloudflare" },
+  directVideo: { en: "Direct Video", tr: "Doğrudan Video", fa: "ویدیوی مستقیم" },
+  unavailable: { en: "Unavailable", tr: "Kullanılamıyor", fa: "غیرقابل پخش" },
+  watchNow: { en: "Watch Now", tr: "Şimdi İzle", fa: "همین حالا تماشا کن" },
+  browseMore: { en: "Browse More", tr: "Daha Fazla Keşfet", fa: "محتوای بیشتر" },
   titleUnavailable: {
     en: "This title is not available for streaming yet.",
     tr: "Bu içerik henüz yayına hazır değil.",
     fa: "این عنوان هنوز برای پخش آماده نیست.",
   },
-  aboutThisTitle: {
-    en: "About this title",
-    tr: "Bu içerik hakkında",
-    fa: "درباره این عنوان",
-  },
-  refreshPage: {
-    en: "Refresh Page",
-    tr: "Sayfayı Yenile",
-    fa: "بازخوانی صفحه",
-  },
-  title: {
-    en: "Title",
-    tr: "Başlık",
-    fa: "عنوان",
-  },
-  genre: {
-    en: "Genre",
-    tr: "Tür",
-    fa: "ژانر",
-  },
-  year: {
-    en: "Year",
-    tr: "Yıl",
-    fa: "سال",
-  },
-  duration: {
-    en: "Duration",
-    tr: "Süre",
-    fa: "مدت",
-  },
-  season: {
-    en: "Season",
-    tr: "Sezon",
-    fa: "فصل",
-  },
-  episode: {
-    en: "Episode",
-    tr: "Bölüm",
-    fa: "قسمت",
-  },
-  description: {
-    en: "Description",
-    tr: "Açıklama",
-    fa: "توضیحات",
-  },
-  streamingStatus: {
-    en: "Streaming Status",
-    tr: "Yayın Durumu",
-    fa: "وضعیت پخش",
-  },
-  published: {
-    en: "Published",
-    tr: "Yayında",
-    fa: "منتشرشده",
-  },
-  moreToExplore: {
-    en: "More to Explore",
-    tr: "Daha Fazla Keşfet",
-    fa: "برای کشف بیشتر",
-  },
-  moreLikeThis: {
-    en: "More Like This",
-    tr: "Buna Benzer İçerikler",
-    fa: "مشابه این",
-  },
-  backToBrowse: {
-    en: "Back to Browse",
-    tr: "Kataloğa Dön",
-    fa: "بازگشت به مرور",
-  },
+  aboutThisTitle: { en: "About this title", tr: "Bu içerik hakkında", fa: "درباره این عنوان" },
+  refreshPage: { en: "Refresh Page", tr: "Sayfayı Yenile", fa: "بازخوانی صفحه" },
+  title: { en: "Title", tr: "Başlık", fa: "عنوان" },
+  genre: { en: "Genre", tr: "Tür", fa: "ژانر" },
+  year: { en: "Year", tr: "Yıl", fa: "سال" },
+  duration: { en: "Duration", tr: "Süre", fa: "مدت" },
+  season: { en: "Season", tr: "Sezon", fa: "فصل" },
+  episode: { en: "Episode", tr: "Bölüm", fa: "قسمت" },
+  description: { en: "Description", tr: "Açıklama", fa: "توضیحات" },
+  streamingStatus: { en: "Streaming Status", tr: "Yayın Durumu", fa: "وضعیت پخش" },
+  published: { en: "Published", tr: "Yayında", fa: "منتشرشده" },
+  moreToExplore: { en: "More to Explore", tr: "Daha Fazla Keşfet", fa: "برای کشف بیشتر" },
+  moreLikeThis: { en: "More Like This", tr: "Buna Benzer İçerikler", fa: "مشابه این" },
+  backToBrowse: { en: "Back to Browse", tr: "Kataloğa Dön", fa: "بازگشت به مرور" },
 };
 
 function t<K extends keyof typeof watchLabels>(key: K, lang: Lang) {
@@ -213,14 +125,15 @@ export default async function FilmWatchPage({ params, searchParams }: Props) {
     notFound();
   }
 
-  const relatedFilms = films.filter((item) => item.id !== film.id).slice(0, 4);
+  const relatedFilms = films
+    .filter((item) => item.id !== film.id)
+    .slice(0, 4);
 
-  const hasCloudflareStream = !!film.streamUid;
-  const hasDirectVideo = !!film.videoUrl;
+  const hasCloudflareStream = Boolean(film.streamUid);
+  const hasDirectVideo = Boolean(film.videoUrl);
 
   return (
     <main className="min-h-screen bg-black text-white">
-      {/* HERO / TOP INFO */}
       <section className="relative overflow-hidden border-b border-zinc-900">
         <div className="absolute inset-0">
           <img
@@ -233,7 +146,6 @@ export default async function FilmWatchPage({ params, searchParams }: Props) {
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-12 pt-8 md:pt-10 pb-10 md:pb-14">
-          {/* Top Nav */}
           <div className="flex items-center justify-between gap-4 mb-8">
             <Link
               href={getHomeHref(lang)}
@@ -247,7 +159,6 @@ export default async function FilmWatchPage({ params, searchParams }: Props) {
             </div>
           </div>
 
-          {/* Main Info */}
           <div className="max-w-4xl">
             <p className="text-xs uppercase tracking-[0.25em] text-yellow-500 mb-3 capitalize">
               {film.type || "film"}
@@ -258,35 +169,35 @@ export default async function FilmWatchPage({ params, searchParams }: Props) {
             </h1>
 
             <div className="flex flex-wrap gap-3 text-sm text-zinc-300 mb-6">
-              {film.year ? (
+              {film.year && (
                 <span className="px-3 py-1 rounded-full bg-zinc-900/85 border border-zinc-800">
                   {film.year}
                 </span>
-              ) : null}
+              )}
 
-              {film.duration ? (
+              {film.duration && (
                 <span className="px-3 py-1 rounded-full bg-zinc-900/85 border border-zinc-800">
                   {film.duration}
                 </span>
-              ) : null}
+              )}
 
-              {film.genre ? (
+              {film.genre && (
                 <span className="px-3 py-1 rounded-full bg-zinc-900/85 border border-zinc-800">
                   {film.genre}
                 </span>
-              ) : null}
+              )}
 
-              {film.type === "series" && film.season ? (
+              {film.type === "series" && film.season && (
                 <span className="px-3 py-1 rounded-full bg-zinc-900/85 border border-zinc-800">
                   {t("season", lang)} {film.season}
                 </span>
-              ) : null}
+              )}
 
-              {film.type === "series" && film.episode ? (
+              {film.type === "series" && film.episode && (
                 <span className="px-3 py-1 rounded-full bg-zinc-900/85 border border-zinc-800">
                   {t("episode", lang)} {film.episode}
                 </span>
-              ) : null}
+              )}
 
               <span className="px-3 py-1 rounded-full border border-green-500/40 bg-green-500/10 text-green-400">
                 {t("published", lang)}
@@ -316,13 +227,13 @@ export default async function FilmWatchPage({ params, searchParams }: Props) {
         </div>
       </section>
 
-      {/* PLAYER */}
       <section id="player" className="max-w-7xl mx-auto px-6 md:px-12 py-10 md:py-14">
         <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
           <div>
             <p className="text-xs uppercase tracking-[0.25em] text-yellow-500 mb-2">
               {t("nowWatching", lang)}
             </p>
+
             <h2 className="text-2xl md:text-4xl font-semibold">
               {t("cinematicPlayer", lang)}
             </h2>
@@ -367,10 +278,8 @@ export default async function FilmWatchPage({ params, searchParams }: Props) {
         </div>
       </section>
 
-      {/* DETAILS */}
       <section className="max-w-7xl mx-auto px-6 md:px-12 pb-16">
         <div className="grid lg:grid-cols-[320px_1fr] gap-8">
-          {/* Poster */}
           <div className="overflow-hidden rounded-[22px] border border-zinc-800 bg-zinc-900 shadow-[0_18px_40px_rgba(0,0,0,0.4)]">
             <img
               src={film.poster}
@@ -379,7 +288,6 @@ export default async function FilmWatchPage({ params, searchParams }: Props) {
             />
           </div>
 
-          {/* Meta */}
           <div className="rounded-[22px] border border-zinc-800 bg-zinc-950/95 p-6 md:p-8">
             <div className="flex items-center justify-between gap-4 flex-wrap mb-6">
               <h2 className="text-2xl md:text-3xl font-semibold">
@@ -438,11 +346,7 @@ export default async function FilmWatchPage({ params, searchParams }: Props) {
                 <p className="text-zinc-500 mb-2">{t("streamingStatus", lang)}</p>
                 <p className="text-zinc-300 break-all">
                   {film.streamStatus ||
-                    (film.streamUid
-                      ? "ready"
-                      : hasDirectVideo
-                      ? "direct-video"
-                      : "-")}
+                    (film.streamUid ? "ready" : hasDirectVideo ? "direct-video" : "-")}
                 </p>
               </div>
             </div>
@@ -450,7 +354,6 @@ export default async function FilmWatchPage({ params, searchParams }: Props) {
         </div>
       </section>
 
-      {/* RELATED */}
       {relatedFilms.length > 0 && (
         <section className="max-w-7xl mx-auto px-6 md:px-12 pb-20">
           <div className="flex items-center justify-between mb-6">
@@ -458,6 +361,7 @@ export default async function FilmWatchPage({ params, searchParams }: Props) {
               <p className="text-xs uppercase tracking-[0.25em] text-yellow-500 mb-2">
                 {t("moreToExplore", lang)}
               </p>
+
               <h2 className="text-2xl md:text-3xl font-semibold">
                 {t("moreLikeThis", lang)}
               </h2>
@@ -490,6 +394,7 @@ export default async function FilmWatchPage({ params, searchParams }: Props) {
                   <p className="text-white text-sm md:text-base font-medium truncate">
                     {item.title}
                   </p>
+
                   <p className="text-zinc-500 text-xs mt-1">
                     {[item.year, item.genre].filter(Boolean).join(" • ")}
                   </p>

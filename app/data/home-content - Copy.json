@@ -1,0 +1,21 @@
+{
+  "hero": {
+    "title": "From Idea to Global Screen ",
+    "subtitle": "Where Stories Become Market-Ready Cinema",
+    "description": "CINENTO is a next-generation film platform connecting development, financing, and distribution into one cinematic ecosystem.",
+    "primaryButton": "Start Watching",
+    "primaryLink": "__featured__",
+    "secondaryButton": "Browse Films",
+    "secondaryLink": "#streaming-now",
+    "tertiaryButton": "Explore Platform",
+    "tertiaryLink": "#platform-vision"
+  },
+  "finalCta": {
+    "title": "Ready to Explore CINENTO?",
+    "description": "Start watching today",
+    "primaryButton": "Start Watching",
+    "primaryLink": "__featured__",
+    "secondaryButton": "Browse Films",
+    "secondaryLink": "#streaming-now"
+  }
+}

@@ -1,13 +1,16 @@
 /*
 File: app/api/films/route.ts
-Version: v2.0
-Updated: 2026-04-21 [Europe/Istanbul]
-Status: STAGE 5.2 READY - STREAM FIELDS ENABLED
+Version: v2.1
+Updated: 2026-04-24 [Europe/Istanbul]
+Status: CINENTO WATCH - API EXTENDED WITHOUT ROLLBACK
 */
 
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
+
+type StreamStatus = "draft" | "processing" | "ready";
+type ContentType = "film" | "series" | "episode";
 
 type Film = {
   id: string;
@@ -17,10 +20,15 @@ type Film = {
   poster: string;
   videoUrl: string;
   streamUid: string;
-  streamStatus: "draft" | "processing" | "ready";
+  streamStatus: StreamStatus;
   year: string;
   duration: string;
   genre: string;
+  type: ContentType;
+  season: string;
+  episode: string;
+  isPublished: boolean;
+  isFeatured: boolean;
 };
 
 const filePath = path.join(process.cwd(), "app", "data", "films.json");
@@ -72,14 +80,20 @@ export async function POST(request: NextRequest) {
     const poster = String(body.poster || "").trim();
     const videoUrl = String(body.videoUrl || "").trim();
     const streamUid = String(body.streamUid || "").trim();
-    const streamStatus = String(body.streamStatus || "draft").trim() as
-      | "draft"
-      | "processing"
-      | "ready";
+
+    const streamStatus = String(body.streamStatus || "draft").trim() as StreamStatus;
+
     const year = String(body.year || "").trim();
     const duration = String(body.duration || "").trim();
     const genre = String(body.genre || "").trim();
     const slugInput = String(body.slug || "").trim();
+
+    const type = String(body.type || "film").trim() as ContentType;
+    const season = String(body.season || "").trim();
+    const episode = String(body.episode || "").trim();
+
+    const isPublished = Boolean(body.isPublished);
+    const isFeatured = Boolean(body.isFeatured);
 
     if (!title || !year || !duration || !genre || !poster || !description) {
       return NextResponse.json(
@@ -116,6 +130,11 @@ export async function POST(request: NextRequest) {
       year,
       duration,
       genre,
+      type,
+      season,
+      episode,
+      isPublished,
+      isFeatured,
     };
 
     films.unshift(newFilm);

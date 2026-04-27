@@ -1,8 +1,8 @@
 /*
 File: app/admin/upload/page.tsx
-Version: v3.0
-Updated: 2026-04-23 [Europe/Istanbul]
-Status: STEP 4 READY - UPLOAD + STREAM + SAVE TO films.json
+Version: v3.1
+Updated: 2026-04-24 [Europe/Istanbul]
+Status: CINENTO WATCH - UPLOAD + STREAM + SAVE TO films.json / NO ROLLBACK
 */
 
 "use client";
@@ -233,13 +233,13 @@ export default function AdminUploadPage() {
   async function saveContent(isPublished: boolean) {
     if (!form.title || !form.slug) {
       alert("Title و Slug را کامل کن.");
-      return;
+           return;
     }
 
-    if (!uploadState.streamUid) {
-      alert("اول ویدیو را به Stream آپلود کن.");
-      return;
-    }
+    if (isPublished && !uploadState.streamUid) {
+      alert("برای Publish باید اول ویدیو را به Stream آپلود کنی.");
+  return;
+}
 
     try {
       setIsSaving(true);
@@ -254,17 +254,11 @@ export default function AdminUploadPage() {
           streamUid: uploadState.streamUid,
           streamStatus: "ready",
           isPublished,
-          featured: form.type === "film",
-          season:
-            form.type === "series" && form.season
-              ? Number(form.season)
-              : null,
-          episode:
-            form.type === "series" && form.episode
-              ? Number(form.episode)
-              : null,
-          posterFileName: selectedPoster?.name || null,
-          videoFileName: selectedVideo?.name || null,
+          isFeatured: form.type === "film",
+          season: form.type === "series" ? form.season : "",
+          episode: form.type === "series" ? form.episode : "",
+          posterFileName: selectedPoster?.name || "",
+          videoFileName: selectedVideo?.name || "",
         }),
       });
 
@@ -279,6 +273,8 @@ export default function AdminUploadPage() {
           ? "محتوا با موفقیت Publish شد ✅"
           : "محتوا به صورت Draft ذخیره شد ✅"
       );
+
+      resetForm();
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Unknown save error.";
@@ -299,7 +295,6 @@ export default function AdminUploadPage() {
   return (
     <main className="min-h-screen bg-black text-white px-6 md:px-10 py-8">
       <div className="max-w-7xl mx-auto">
-        {/* Top Bar */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
           <div>
             <p className="text-xs uppercase tracking-[0.25em] text-yellow-500 mb-2">
@@ -337,11 +332,8 @@ export default function AdminUploadPage() {
           </div>
         </div>
 
-        {/* Layout */}
         <div className="grid xl:grid-cols-[1.2fr_0.8fr] gap-8">
-          {/* Left Column */}
           <section className="space-y-8">
-            {/* Content Type */}
             <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6">
               <h2 className="text-xl font-semibold mb-5">1. Content Type</h2>
 
@@ -377,7 +369,6 @@ export default function AdminUploadPage() {
               </div>
             </div>
 
-            {/* Metadata */}
             <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6">
               <h2 className="text-xl font-semibold mb-5">2. Content Details</h2>
 
@@ -489,7 +480,6 @@ export default function AdminUploadPage() {
               </div>
             </div>
 
-            {/* Upload Area */}
             <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6">
               <h2 className="text-xl font-semibold mb-5">3. Upload Assets</h2>
 
@@ -582,9 +572,7 @@ export default function AdminUploadPage() {
             </div>
           </section>
 
-          {/* Right Column */}
           <aside className="space-y-8">
-            {/* Preview */}
             <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6">
               <h2 className="text-xl font-semibold mb-5">4. Live Preview</h2>
 
@@ -647,7 +635,6 @@ export default function AdminUploadPage() {
               </div>
             </div>
 
-            {/* Summary */}
             <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6">
               <h2 className="text-xl font-semibold mb-5">5. Upload Summary</h2>
 
@@ -696,7 +683,6 @@ export default function AdminUploadPage() {
               </div>
             </div>
 
-            {/* Guidance */}
             <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6">
               <h2 className="text-xl font-semibold mb-5">Step 4 Result</h2>
 
